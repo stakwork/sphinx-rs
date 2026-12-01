@@ -186,6 +186,8 @@ RustBuffer uniffi_sphinxrs_fn_func_list_tribe_members(RustBuffer seed, RustBuffe
 );
 RustBuffer uniffi_sphinxrs_fn_func_make_invite(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer host, uint64_t amt_msat, RustBuffer my_alias, RustBuffer tribe_host, RustBuffer tribe_pubkey, RustBuffer inviter_pubkey, RustBuffer inviter_route_hint, RustCallStatus *_Nonnull out_status
 );
+RustBuffer uniffi_sphinxrs_fn_func_make_peel_invite(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer host, uint64_t amt_msat, RustBuffer my_alias, RustBuffer tribe_host, RustBuffer tribe_pubkey, RustBuffer inviter_pubkey, RustBuffer inviter_route_hint, RustCallStatus *_Nonnull out_status
+);
 RustBuffer uniffi_sphinxrs_fn_func_process_invite(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer invite_qr, RustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_sphinxrs_fn_func_parse_invite(RustBuffer invite_qr, RustCallStatus *_Nonnull out_status
@@ -452,6 +454,9 @@ uint16_t uniffi_sphinxrs_checksum_func_list_tribe_members(void
     
 );
 uint16_t uniffi_sphinxrs_checksum_func_make_invite(void
+    
+);
+uint16_t uniffi_sphinxrs_checksum_func_make_peel_invite(void
     
 );
 uint16_t uniffi_sphinxrs_checksum_func_process_invite(void
