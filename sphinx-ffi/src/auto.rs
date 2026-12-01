@@ -705,6 +705,37 @@ pub fn make_invite(
     .into())
 }
 
+/// `make_invite`, with the link in `new_invite` as a Peel link
+/// (`peel://join?action=i&…`). `parse_invite`, `code_from_invite` and
+/// `process_invite` read either.
+pub fn make_peel_invite(
+    seed: String,
+    unique_time: String,
+    full_state: Vec<u8>,
+    host: String,
+    amt_msat: u64,
+    my_alias: String,
+    tribe_host: Option<String>,
+    tribe_pubkey: Option<String>,
+    inviter_pubkey: Option<String>,
+    inviter_route_hint: Option<String>,
+) -> Result<RunReturn> {
+    Ok(bindings::make_peel_invite(
+        &seed,
+        &unique_time,
+        &full_state,
+        &host,
+        amt_msat,
+        &my_alias,
+        tribe_host.as_deref(),
+        tribe_pubkey.as_deref(),
+        inviter_pubkey.as_deref(),
+        inviter_route_hint.as_deref(),
+    )
+    .map_err(|e| SphinxError::SendFailed { r: e.to_string() })?
+    .into())
+}
+
 pub fn process_invite(
     seed: String,
     unique_time: String,

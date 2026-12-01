@@ -244,6 +244,8 @@ namespace sphinxrs {
   [Throws=SphinxError]
   RunReturn make_invite(string seed, string unique_time, bytes state, string host, u64 amt_msat, string my_alias, string? tribe_host, string? tribe_pubkey, string? inviter_pubkey, string? inviter_route_hint);
   [Throws=SphinxError]
+  RunReturn make_peel_invite(string seed, string unique_time, bytes state, string host, u64 amt_msat, string my_alias, string? tribe_host, string? tribe_pubkey, string? inviter_pubkey, string? inviter_route_hint);
+  [Throws=SphinxError]
   RunReturn process_invite(string seed, string unique_time, bytes state, string invite_qr);
   [Throws=SphinxError]
   ParsedInvite parse_invite(string invite_qr);
