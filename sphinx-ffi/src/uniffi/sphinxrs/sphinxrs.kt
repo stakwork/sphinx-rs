@@ -486,6 +486,8 @@ internal interface _UniFFILib : Library {
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_make_invite(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`host`: RustBuffer.ByValue,`amtMsat`: Long,`myAlias`: RustBuffer.ByValue,`tribeHost`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,`inviterPubkey`: RustBuffer.ByValue,`inviterRouteHint`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_sphinxrs_fn_func_make_peel_invite(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`host`: RustBuffer.ByValue,`amtMsat`: Long,`myAlias`: RustBuffer.ByValue,`tribeHost`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,`inviterPubkey`: RustBuffer.ByValue,`inviterRouteHint`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_process_invite(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`inviteQr`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_parse_invite(`inviteQr`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
@@ -691,6 +693,8 @@ internal interface _UniFFILib : Library {
     fun uniffi_sphinxrs_checksum_func_list_tribe_members(
     ): Short
     fun uniffi_sphinxrs_checksum_func_make_invite(
+    ): Short
+    fun uniffi_sphinxrs_checksum_func_make_peel_invite(
     ): Short
     fun uniffi_sphinxrs_checksum_func_process_invite(
     ): Short
@@ -966,6 +970,9 @@ private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_sphinxrs_checksum_func_make_invite() != 8421.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_sphinxrs_checksum_func_make_peel_invite() != 54287.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_sphinxrs_checksum_func_process_invite() != 52237.toShort()) {
@@ -3049,6 +3056,15 @@ fun `makeInvite`(`seed`: String, `uniqueTime`: String, `state`: ByteArray, `host
     return FfiConverterTypeRunReturn.lift(
     rustCallWithError(SphinxException) { _status ->
     _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_make_invite(FfiConverterString.lower(`seed`),FfiConverterString.lower(`uniqueTime`),FfiConverterByteArray.lower(`state`),FfiConverterString.lower(`host`),FfiConverterULong.lower(`amtMsat`),FfiConverterString.lower(`myAlias`),FfiConverterOptionalString.lower(`tribeHost`),FfiConverterOptionalString.lower(`tribePubkey`),FfiConverterOptionalString.lower(`inviterPubkey`),FfiConverterOptionalString.lower(`inviterRouteHint`),_status)
+})
+}
+
+@Throws(SphinxException::class)
+
+fun `makePeelInvite`(`seed`: String, `uniqueTime`: String, `state`: ByteArray, `host`: String, `amtMsat`: ULong, `myAlias`: String, `tribeHost`: String?, `tribePubkey`: String?, `inviterPubkey`: String?, `inviterRouteHint`: String?): RunReturn {
+    return FfiConverterTypeRunReturn.lift(
+    rustCallWithError(SphinxException) { _status ->
+    _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_make_peel_invite(FfiConverterString.lower(`seed`),FfiConverterString.lower(`uniqueTime`),FfiConverterByteArray.lower(`state`),FfiConverterString.lower(`host`),FfiConverterULong.lower(`amtMsat`),FfiConverterString.lower(`myAlias`),FfiConverterOptionalString.lower(`tribeHost`),FfiConverterOptionalString.lower(`tribePubkey`),FfiConverterOptionalString.lower(`inviterPubkey`),FfiConverterOptionalString.lower(`inviterRouteHint`),_status)
 })
 }
 
