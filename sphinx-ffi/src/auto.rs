@@ -635,6 +635,32 @@ pub fn show_senders_onion(
     .into())
 }
 
+/// Pin (or unpin, when `pin` is `None` or empty) a message in a tribe as an
+/// onion (`MsgType::TribeCmd`, type 36) to the tribe's key (`TribeCmd::Pin`),
+/// paying `amt_msat` like a tribe message. Works for the tribe's owner, or for
+/// any confirmed active member when `allow_anyone_pin` is enabled on the tribe.
+pub fn pin_message_onion(
+    seed: String,
+    unique_time: String,
+    full_state: Vec<u8>,
+    tribe_pubkey: String,
+    pin: Option<String>,
+    amt_msat: u64,
+    alias: String,
+) -> Result<RunReturn> {
+    Ok(bindings::pin_message_onion(
+        &seed,
+        &unique_time,
+        &full_state,
+        &tribe_pubkey,
+        pin,
+        amt_msat,
+        &alias,
+    )
+    .map_err(|e| SphinxError::SendFailed { r: e.to_string() })?
+    .into())
+}
+
 pub fn join_tribe(
     seed: String,
     unique_time: String,
