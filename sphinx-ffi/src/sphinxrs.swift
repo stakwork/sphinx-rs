@@ -2896,6 +2896,22 @@ public func showSendersOnion(seed: String, uniqueTime: String, state: Data, trib
     )
 }
 
+public func pinMessageOnion(seed: String, uniqueTime: String, state: Data, tribePubkey: String, pin: String?, amtMsat: UInt64, alias: String) throws -> RunReturn {
+    return try FfiConverterTypeRunReturn.lift(
+        rustCallWithError(FfiConverterTypeSphinxError.lift) {
+            uniffi_sphinxrs_fn_func_pin_message_onion(
+                FfiConverterString.lower(seed),
+                FfiConverterString.lower(uniqueTime),
+                FfiConverterData.lower(state),
+                FfiConverterString.lower(tribePubkey),
+                FfiConverterOptionString.lower(pin),
+                FfiConverterUInt64.lower(amtMsat),
+                FfiConverterString.lower(alias), $0
+            )
+        }
+    )
+}
+
 public func addNode(node: String) throws -> RunReturn {
     return try FfiConverterTypeRunReturn.lift(
         rustCallWithError(FfiConverterTypeSphinxError.lift) {
@@ -3302,6 +3318,9 @@ private var initializationResult: InitializationResult {
         return InitializationResult.apiChecksumMismatch
     }
     if uniffi_sphinxrs_checksum_func_show_senders_onion() != 14493 {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if uniffi_sphinxrs_checksum_func_pin_message_onion() != 56019 {
         return InitializationResult.apiChecksumMismatch
     }
     if uniffi_sphinxrs_checksum_func_add_node() != 49737 {

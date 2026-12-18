@@ -242,6 +242,8 @@ RustBuffer uniffi_sphinxrs_fn_func_show_senders(RustBuffer seed, RustBuffer uniq
 );
 RustBuffer uniffi_sphinxrs_fn_func_show_senders_onion(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer tribe_pubkey, RustBuffer member_pubkey, int8_t on, uint64_t amt_msat, RustBuffer alias, RustCallStatus *_Nonnull out_status
 );
+RustBuffer uniffi_sphinxrs_fn_func_pin_message_onion(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer tribe_pubkey, RustBuffer pin, uint64_t amt_msat, RustBuffer alias, RustCallStatus *_Nonnull out_status
+);
 RustBuffer uniffi_sphinxrs_fn_func_add_node(RustBuffer node, RustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_sphinxrs_fn_func_concat_route(RustBuffer state, RustBuffer end_hops, RustBuffer router_pubkey, uint64_t amt_msat, RustCallStatus *_Nonnull out_status
@@ -538,6 +540,9 @@ uint16_t uniffi_sphinxrs_checksum_func_show_senders(void
     
 );
 uint16_t uniffi_sphinxrs_checksum_func_show_senders_onion(void
+    
+);
+uint16_t uniffi_sphinxrs_checksum_func_pin_message_onion(void
     
 );
 uint16_t uniffi_sphinxrs_checksum_func_add_node(void
