@@ -542,6 +542,8 @@ internal interface _UniFFILib : Library {
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_show_senders_onion(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,`memberPubkey`: RustBuffer.ByValue,`on`: Byte,`amtMsat`: Long,`alias`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_sphinxrs_fn_func_pin_message_onion(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,`pin`: RustBuffer.ByValue,`amtMsat`: Long,`alias`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_add_node(`node`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_concat_route(`state`: RustBuffer.ByValue,`endHops`: RustBuffer.ByValue,`routerPubkey`: RustBuffer.ByValue,`amtMsat`: Long,_uniffi_out_err: RustCallStatus, 
@@ -749,6 +751,8 @@ internal interface _UniFFILib : Library {
     fun uniffi_sphinxrs_checksum_func_show_senders(
     ): Short
     fun uniffi_sphinxrs_checksum_func_show_senders_onion(
+    ): Short
+    fun uniffi_sphinxrs_checksum_func_pin_message_onion(
     ): Short
     fun uniffi_sphinxrs_checksum_func_add_node(
     ): Short
@@ -1054,6 +1058,9 @@ private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_sphinxrs_checksum_func_show_senders_onion() != 14493.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_sphinxrs_checksum_func_pin_message_onion() != 56019.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_sphinxrs_checksum_func_add_node() != 49737.toShort()) {
@@ -3308,6 +3315,15 @@ fun `showSendersOnion`(`seed`: String, `uniqueTime`: String, `state`: ByteArray,
     return FfiConverterTypeRunReturn.lift(
     rustCallWithError(SphinxException) { _status ->
     _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_show_senders_onion(FfiConverterString.lower(`seed`),FfiConverterString.lower(`uniqueTime`),FfiConverterByteArray.lower(`state`),FfiConverterString.lower(`tribePubkey`),FfiConverterString.lower(`memberPubkey`),FfiConverterBoolean.lower(`on`),FfiConverterULong.lower(`amtMsat`),FfiConverterString.lower(`alias`),_status)
+})
+}
+
+@Throws(SphinxException::class)
+
+fun `pinMessageOnion`(`seed`: String, `uniqueTime`: String, `state`: ByteArray, `tribePubkey`: String, `pin`: String?, `amtMsat`: ULong, `alias`: String): RunReturn {
+    return FfiConverterTypeRunReturn.lift(
+    rustCallWithError(SphinxException) { _status ->
+    _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_pin_message_onion(FfiConverterString.lower(`seed`),FfiConverterString.lower(`uniqueTime`),FfiConverterByteArray.lower(`state`),FfiConverterString.lower(`tribePubkey`),FfiConverterOptionalString.lower(`pin`),FfiConverterULong.lower(`amtMsat`),FfiConverterString.lower(`alias`),_status)
 })
 }
 
