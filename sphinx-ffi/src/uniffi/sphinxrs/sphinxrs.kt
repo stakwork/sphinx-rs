@@ -482,6 +482,10 @@ internal interface _UniFFILib : Library {
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_join_tribe(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,`tribeRouteHint`: RustBuffer.ByValue,`alias`: RustBuffer.ByValue,`amtMsat`: Long,`isPrivate`: Byte,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_sphinxrs_fn_func_move_tribe(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`noticeJson`: RustBuffer.ByValue,`alias`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_sphinxrs_fn_func_tribe_move_to(`state`: RustBuffer.ByValue,`noticeJson`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_list_tribe_members(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`tribeServerPubkey`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_make_invite(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`host`: RustBuffer.ByValue,`amtMsat`: Long,`myAlias`: RustBuffer.ByValue,`tribeHost`: RustBuffer.ByValue,`tribePubkey`: RustBuffer.ByValue,`inviterPubkey`: RustBuffer.ByValue,`inviterRouteHint`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
@@ -497,6 +501,8 @@ internal interface _UniFFILib : Library {
     fun uniffi_sphinxrs_fn_func_cancel_invite(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`inviteCode`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_get_default_tribe_server(`state`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_sphinxrs_fn_func_lsp_pubkey(`state`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_sphinxrs_fn_func_read(`seed`: RustBuffer.ByValue,`uniqueTime`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,`pubkey`: RustBuffer.ByValue,`msgIdx`: Long,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
@@ -692,6 +698,10 @@ internal interface _UniFFILib : Library {
     ): Short
     fun uniffi_sphinxrs_checksum_func_join_tribe(
     ): Short
+    fun uniffi_sphinxrs_checksum_func_move_tribe(
+    ): Short
+    fun uniffi_sphinxrs_checksum_func_tribe_move_to(
+    ): Short
     fun uniffi_sphinxrs_checksum_func_list_tribe_members(
     ): Short
     fun uniffi_sphinxrs_checksum_func_make_invite(
@@ -707,6 +717,8 @@ internal interface _UniFFILib : Library {
     fun uniffi_sphinxrs_checksum_func_cancel_invite(
     ): Short
     fun uniffi_sphinxrs_checksum_func_get_default_tribe_server(
+    ): Short
+    fun uniffi_sphinxrs_checksum_func_lsp_pubkey(
     ): Short
     fun uniffi_sphinxrs_checksum_func_read(
     ): Short
@@ -970,6 +982,12 @@ private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
     if (lib.uniffi_sphinxrs_checksum_func_join_tribe() != 6857.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_sphinxrs_checksum_func_move_tribe() != 48603.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_sphinxrs_checksum_func_tribe_move_to() != 13201.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_sphinxrs_checksum_func_list_tribe_members() != 48922.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -992,6 +1010,9 @@ private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_sphinxrs_checksum_func_get_default_tribe_server() != 13603.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_sphinxrs_checksum_func_lsp_pubkey() != 31198.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_sphinxrs_checksum_func_read() != 47440.toShort()) {
@@ -1453,7 +1474,8 @@ data class RunReturn (
     var `tags`: String?, 
     var `deletedMsgs`: String?, 
     var `newChildIdx`: ULong?, 
-    var `ping`: String?
+    var `ping`: String?, 
+    var `tribeMoved`: List<TribeMove>
 ) {
     
 }
@@ -1500,6 +1522,7 @@ public object FfiConverterTypeRunReturn: FfiConverterRustBuffer<RunReturn> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalULong.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceTypeTribeMove.read(buf),
         )
     }
 
@@ -1542,7 +1565,8 @@ public object FfiConverterTypeRunReturn: FfiConverterRustBuffer<RunReturn> {
             FfiConverterOptionalString.allocationSize(value.`tags`) +
             FfiConverterOptionalString.allocationSize(value.`deletedMsgs`) +
             FfiConverterOptionalULong.allocationSize(value.`newChildIdx`) +
-            FfiConverterOptionalString.allocationSize(value.`ping`)
+            FfiConverterOptionalString.allocationSize(value.`ping`) +
+            FfiConverterSequenceTypeTribeMove.allocationSize(value.`tribeMoved`)
     )
 
     override fun write(value: RunReturn, buf: ByteBuffer) {
@@ -1585,6 +1609,7 @@ public object FfiConverterTypeRunReturn: FfiConverterRustBuffer<RunReturn> {
             FfiConverterOptionalString.write(value.`deletedMsgs`, buf)
             FfiConverterOptionalULong.write(value.`newChildIdx`, buf)
             FfiConverterOptionalString.write(value.`ping`, buf)
+            FfiConverterSequenceTypeTribeMove.write(value.`tribeMoved`, buf)
     }
 }
 
@@ -1622,6 +1647,35 @@ public object FfiConverterTypeServerStatus: FfiConverterRustBuffer<ServerStatus>
             FfiConverterBoolean.write(value.`degraded`, buf)
             FfiConverterOptionalString.write(value.`reason`, buf)
             FfiConverterULong.write(value.`ts`, buf)
+    }
+}
+
+
+
+
+data class TribeMove (
+    var `from`: String, 
+    var `to`: String
+) {
+    
+}
+
+public object FfiConverterTypeTribeMove: FfiConverterRustBuffer<TribeMove> {
+    override fun read(buf: ByteBuffer): TribeMove {
+        return TribeMove(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TribeMove) = (
+            FfiConverterString.allocationSize(value.`from`) +
+            FfiConverterString.allocationSize(value.`to`)
+    )
+
+    override fun write(value: TribeMove, buf: ByteBuffer) {
+            FfiConverterString.write(value.`from`, buf)
+            FfiConverterString.write(value.`to`, buf)
     }
 }
 
@@ -2518,6 +2572,31 @@ public object FfiConverterSequenceTypeMsg: FfiConverterRustBuffer<List<Msg>> {
         }
     }
 }
+
+
+
+
+public object FfiConverterSequenceTypeTribeMove: FfiConverterRustBuffer<List<TribeMove>> {
+    override fun read(buf: ByteBuffer): List<TribeMove> {
+        val len = buf.getInt()
+        return List<TribeMove>(len) {
+            FfiConverterTypeTribeMove.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TribeMove>): Int {
+        val sizeForLength = 4
+        val sizeForItems = value.map { FfiConverterTypeTribeMove.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TribeMove>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.forEach {
+            FfiConverterTypeTribeMove.write(it, buf)
+        }
+    }
+}
 @Throws(SphinxException::class)
 
 fun `pubkeyFromSecretKey`(`mySecretKey`: String): String {
@@ -3050,6 +3129,24 @@ fun `joinTribe`(`seed`: String, `uniqueTime`: String, `state`: ByteArray, `tribe
 
 @Throws(SphinxException::class)
 
+fun `moveTribe`(`seed`: String, `uniqueTime`: String, `state`: ByteArray, `noticeJson`: String, `alias`: String): RunReturn {
+    return FfiConverterTypeRunReturn.lift(
+    rustCallWithError(SphinxException) { _status ->
+    _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_move_tribe(FfiConverterString.lower(`seed`),FfiConverterString.lower(`uniqueTime`),FfiConverterByteArray.lower(`state`),FfiConverterString.lower(`noticeJson`),FfiConverterString.lower(`alias`),_status)
+})
+}
+
+@Throws(SphinxException::class)
+
+fun `tribeMoveTo`(`state`: ByteArray, `noticeJson`: String): String {
+    return FfiConverterString.lift(
+    rustCallWithError(SphinxException) { _status ->
+    _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_tribe_move_to(FfiConverterByteArray.lower(`state`),FfiConverterString.lower(`noticeJson`),_status)
+})
+}
+
+@Throws(SphinxException::class)
+
 fun `listTribeMembers`(`seed`: String, `uniqueTime`: String, `state`: ByteArray, `tribeServerPubkey`: String, `tribePubkey`: String): RunReturn {
     return FfiConverterTypeRunReturn.lift(
     rustCallWithError(SphinxException) { _status ->
@@ -3117,6 +3214,15 @@ fun `getDefaultTribeServer`(`state`: ByteArray): String {
     return FfiConverterString.lift(
     rustCallWithError(SphinxException) { _status ->
     _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_get_default_tribe_server(FfiConverterByteArray.lower(`state`),_status)
+})
+}
+
+@Throws(SphinxException::class)
+
+fun `lspPubkey`(`state`: ByteArray): String? {
+    return FfiConverterOptionalString.lift(
+    rustCallWithError(SphinxException) { _status ->
+    _UniFFILib.INSTANCE.uniffi_sphinxrs_fn_func_lsp_pubkey(FfiConverterByteArray.lower(`state`),_status)
 })
 }
 
