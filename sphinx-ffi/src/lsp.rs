@@ -1,39 +1,26 @@
-//! The LSP's keys as the core saved them from its register answers
-//! (stakwork/sphinx `docs/lsp-key-migration.md`). When the LSP moves to a
-//! new key, the core swaps the saved one and keeps the ones it used before.
-//! An invoice whose payee is any of them was made by this account's own
-//! LSP. The account's own route hint (`my_contact_info`) can name an older
+//! The LSP's node key as the core saved it from its register answers
+//! (stakwork/sphinx `docs/lsp-key-migration.md`). When the LSP moves to a new
+//! key, the core swaps the saved one. An invoice whose payee is this key was
+//! made by the account's own LSP; one naming a key it used before was not:
+//! the LSP takes only its current key as its own, and an old one may be
+//! stolen. The account's own route hint (`my_contact_info`) can name an older
 //! key until the cutoff, so it is no guide to the LSP's node.
 
 use crate::{Result, SphinxError};
 use std::collections::BTreeMap;
 
-// the core's state keys (`bindings::state::GlobalKey`): 33 bytes each
+// the core's state key (`bindings::state::GlobalKey::ServerPubkey`): 33 bytes
 const SERVER_PUBKEY: &str = "server_pubkey";
-const PREVIOUS_SERVER_PUBKEYS: &str = "previous_server_pubkeys";
 
-/// The LSP's node key now, then each key it used before, in hex. Empty
-/// before the first register answer.
-pub fn lsp_pubkeys(full_state: Vec<u8>) -> Result<Vec<String>> {
+/// The LSP's node key now, in hex. None before the first register answer.
+pub fn lsp_pubkey(full_state: Vec<u8>) -> Result<Option<String>> {
     if full_state.is_empty() {
-        return Ok(Vec::new());
+        return Ok(None);
     }
     let state: BTreeMap<String, Vec<u8>> = rmp_utils::deserialize_simple_state_map(&full_state)
-        .map_err(|e| SphinxError::BadState { r: format!("lsp_pubkeys: {}", e) })?;
-    let Some(now) = state.get(SERVER_PUBKEY).filter(|k| k.len() == 33) else {
-        return Ok(Vec::new());
-    };
-    let mut keys = vec![hex::encode(now)];
-    if let Some(before) = state.get(PREVIOUS_SERVER_PUBKEYS) {
-        for k in before.chunks_exact(33).map(hex::encode) {
-            if !keys.contains(&k) {
-                keys.push(k);
-            }
-        }
-    }
-    Ok(keys)
+        .map_err(|e| SphinxError::BadState { r: format!("lsp_pubkey: {}", e) })?;
+    Ok(state.get(SERVER_PUBKEY).filter(|k| k.len() == 33).map(hex::encode))
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,12 +65,12 @@ mod tests {
     fn follows_the_core_through_a_move() {
         let (old, new) = (pk(2), pk(3));
         let st = apply(&[], &auto::set_network("regtest".into()).unwrap());
-        assert!(lsp_pubkeys(st.clone()).unwrap().is_empty(), "not registered yet");
+        assert_eq!(lsp_pubkey(st.clone()).unwrap(), None, "not registered yet");
         let st = register(
             &st,
             serde_json::json!({"scid": "7", "server_pubkey": old, "blockheight": 1, "child_idx": 0}),
         );
-        assert_eq!(lsp_pubkeys(st.clone()).unwrap(), vec![old.clone()]);
+        assert_eq!(lsp_pubkey(st.clone()).unwrap(), Some(old.clone()));
         // the LSP moved: the core swaps the saved key, and the account's
         // own hint keeps the old one until the cutoff
         let st = register(
@@ -93,11 +80,11 @@ mod tests {
                 "previous_server_pubkeys": [old], "route_hint_pubkey": old,
             }),
         );
-        assert_eq!(lsp_pubkeys(st).unwrap(), vec![new, old]);
+        assert_eq!(lsp_pubkey(st).unwrap(), Some(new));
     }
 
     #[test]
     fn no_state() {
-        assert!(lsp_pubkeys(Vec::new()).unwrap().is_empty());
+        assert_eq!(lsp_pubkey(Vec::new()).unwrap(), None);
     }
 }

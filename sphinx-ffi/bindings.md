@@ -104,7 +104,11 @@ RunReturn `join_tribe(string seed, string unique_time, bytes state, string tribe
 
 RunReturn `move_tribe(string seed, string unique_time, bytes state, string notice_json, string alias)`
 
-A tribe's move to a new key, from a whole `TribeMoved` notice such as `GET /tribes/<old key>` answers with. A notice that comes as Chunk fragments (type 39) is taken by `handle` and the msgs fetches themselves, and never reaches `msgs`. Each move taken is in `RunReturn.tribe_moved` (`sequence<TribeMove>`, each `{ from, to }`): the app files the chat under `to`, after storing that call's `msgs`.
+A tribe's move to a new key, from a whole `TribeMoved` notice such as `GET /tribes/<old key>` answers with. A notice that comes as Chunk fragments (type 39) is taken by `handle` and the msgs fetches themselves, and never reaches `msgs`; what the old key sent after it in the same batch is dropped. Each move taken is in `RunReturn.tribe_moved` (`sequence<TribeMove>`, each `{ from, to }`): the app files the chat under `to`, after storing that call's `msgs`.
+
+string `tribe_move_to(bytes state, string notice_json)`
+
+The key a whole notice moves its tribe to, once the old tribe key and the account's saved tribe-move key both signed it, as `move_tribe` checks. For a tribe the account is not in, such as one an old link names; it takes nothing.
 
 RunReturn `list_tribe_members(string seed, string unique_time, bytes state, string tribe_server_pubkey, string tribe_pubkey)`
 
@@ -120,9 +124,9 @@ string `code_from_invite(string invite_qr)`
 
 string `get_default_tribe_server(bytes state)`
 
-sequence<string> `lsp_pubkeys(bytes state)`
+string? `lsp_pubkey(bytes state)`
 
-The LSP's node key now, then each key it used before it moved. An invoice whose payee is one of them was made by the account's own LSP. `my_contact_info` names the key the account puts in its route hints, which can be an older one until the LSP's cutoff.
+The LSP's node key now, as the core saved it. An invoice whose payee is this key was made by the account's own LSP; never one naming a key it used before, which the LSP takes as no longer its own and may be stolen. `my_contact_info` names the key the account puts in its route hints, which can be an older one until the LSP's cutoff.
 
 RunReturn `read(string seed, string unique_time, bytes state, string pubkey, u64 msg_idx)`
 

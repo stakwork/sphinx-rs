@@ -6,8 +6,10 @@
 //! the one way a move is taken. It never reaches the app as a message.
 //!
 //! The app gets each move in `RunReturn::tribe_moved` and re-files the chat
-//! under the new key. Messages from the old key in the same batch come back
-//! in `msgs` as usual, so the app stores them before it re-files.
+//! under the new key. Messages the old key sent before the notice, in the same
+//! batch, come back in `msgs` as usual, so the app stores them before it
+//! re-files. Those after it are dropped, as the core drops them once the move
+//! is taken: whoever holds the old key may have sent them.
 
 use crate::auto::{Msg, RunReturn, TribeMove};
 use crate::chunk::merge_state;
@@ -44,18 +46,40 @@ fn take_with(
     }
     let (notices, msgs): (Vec<Msg>, Vec<Msg>) = rr.msgs.drain(..).partition(is_tribe_moved);
     rr.msgs = msgs;
-    for notice in notices.iter().filter_map(notice_json) {
-        // the state as it stands with this call's changes, the moves before included
-        let state = match &rr.state_mp {
+    for (m, notice) in notices.iter().filter_map(|m| notice_json(m).map(|n| (m, n))) {
+        // the state as it stands with this call's changes, the moves before
+        // included: a second notice for a tribe already moved finds no tribe
+        let mut state = to_map(Some(&match &rr.state_mp {
             Some(delta) => merge_state(full_state, delta)?,
             None => full_state.to_vec(),
-        };
+        }))?;
+        for k in &rr.state_to_delete {
+            state.remove(k);
+        }
+        let state = rmp_utils::serialize_simple_state_map(&state).map_err(bad_state)?;
         match move_tribe(&state, &notice) {
-            Ok(moved) => add_move(&mut rr, moved)?,
+            Ok(moved) => {
+                if let Some(at) = index(m) {
+                    for old in moved.tribe_moved.iter().map(|t| t.from.clone()) {
+                        rr.msgs.retain(|m| sender(m).as_deref() != Some(old.as_str()) || index(m).map_or(true, |i| i < at));
+                    }
+                }
+                add_move(&mut rr, moved)?
+            }
             Err(e) => eprintln!("[tribe-moved] move not taken: {}", e),
         }
     }
     Ok(rr)
+}
+
+fn index(m: &Msg) -> Option<u64> {
+    m.index.as_deref()?.parse().ok()
+}
+
+/// The key that signed it, as the core names a message's sender.
+fn sender(m: &Msg) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(m.sender.as_deref()?).ok()?;
+    v.get("pubkey")?.as_str().map(str::to_string)
 }
 
 fn is_tribe_moved(m: &Msg) -> bool {
@@ -102,6 +126,31 @@ fn bad_state(e: impl std::fmt::Display) -> SphinxError {
         r: format!("tribe move: {}", e),
     }
 }
+
+/// The key a notice moves its tribe to, once the old tribe key and the
+/// tribe-move key this account saved both signed it, as `move_tribe` checks:
+/// for a tribe this account is not in, such as one an old link names. Takes
+/// nothing; a tribe this account is in moves with `move_tribe`.
+pub fn tribe_move_to(full_state: Vec<u8>, notice_json: String) -> Result<String> {
+    let state = to_map(Some(&full_state))?;
+    let move_key = state
+        .get(TRIBE_MOVE_PUBKEY)
+        .and_then(|k| sphinx::PublicKey::from_slice(k).ok())
+        .ok_or_else(|| SphinxError::BadArgs { r: "no tribe-move key saved".into() })?;
+    let notice: sphinx::tribes::moved::TribeMoved = serde_json::from_str(&notice_json)
+        .map_err(|e| SphinxError::BadArgs { r: format!("tribe move: {}", e) })?;
+    let record = notice
+        .verify(&move_key)
+        .map_err(|e| SphinxError::BadArgs { r: e.to_string() })?;
+    record
+        .tribe
+        .pubkey
+        .map(|k| k.to_string())
+        .ok_or_else(|| SphinxError::BadArgs { r: "no pubkey in tribe record".into() })
+}
+
+// the core's state key (`bindings::state::GlobalKey::TribeMovePubkey`): 33 bytes
+const TRIBE_MOVE_PUBKEY: &str = "tribe_move_pubkey";
 
 /// `{"from","to"}`, the core's `RunReturn::tribe_moved`.
 pub(crate) fn parse_tribe_moved(json: Option<String>) -> Vec<TribeMove> {
@@ -223,6 +272,25 @@ mod tests {
         assert!(!delta.contains_key("c/old"), "never written back");
         assert!(delta.contains_key("c/new"));
         assert!(rr.state_to_delete.contains(&"c/old".to_string()));
+    }
+
+    // Before the notice, the old key's history is kept for the app to re-file;
+    // after it, whoever holds the old key may have sent it, and it goes.
+    #[test]
+    fn the_old_key_after_the_notice_is_dropped() {
+        let from = |key: &str, i: u64, t: u8| {
+            let mut m = msg(t, r#"{"content":"x"}"#);
+            m.sender = Some(format!(r#"{{"pubkey":"{}","alias":"a"}}"#, key));
+            m.index = Some(i.to_string());
+            m
+        };
+        let mut notice = msg(TRIBE_MOVED_TYPE, r#"{"old_pubkey":"old"}"#);
+        notice.index = Some("5".into());
+        let mut rr = empty();
+        rr.msgs = vec![from("old", 4, 0), notice, from("old", 6, 0), from("bob", 7, 0)];
+        let rr = take_with(rr, &[], |_, _| Ok(a_move("old", "new"))).unwrap();
+        let kept: Vec<_> = rr.msgs.iter().map(|m| m.index.clone().unwrap()).collect();
+        assert_eq!(kept, vec!["4", "7"]);
     }
 
     #[test]
@@ -361,6 +429,38 @@ mod tests {
         assert!(rr.topics.is_empty());
         let st = apply(&st, &rr);
         assert!(auto::get_contact(st, old.to_string()).is_ok());
+    }
+
+    #[test]
+    fn a_notice_for_a_tribe_already_moved_in_this_batch_is_not_taken_again() {
+        let (seed, st) = account_in_a_tribe(&pk(2), &pk(3), &pk(4));
+        let mut rr = empty();
+        let whole: serde_json::Value = serde_json::from_str(&notice(&sk(3))).unwrap();
+        let bare = whole["content"].as_str().unwrap().to_string();
+        rr.msgs = vec![msg(TRIBE_MOVED_TYPE, &bare), msg(TRIBE_MOVED_TYPE, &bare)];
+        let rr = take_tribe_moves(rr, &seed, "1002", &st, "me").unwrap();
+        assert_eq!(rr.tribe_moved.len(), 1);
+        assert_eq!(rr.topics.len(), 1, "one ack");
+    }
+
+    // An old link names a tribe this account is not in: the key it moved to,
+    // only once both keys signed the move.
+    #[test]
+    fn where_a_tribe_moved_for_an_account_not_in_it() {
+        let (_, st) = account_in_a_tribe(&pk(2), &pk(3), &pk(7));
+        let whole: serde_json::Value = serde_json::from_str(&notice(&sk(3))).unwrap();
+        let bare = whole["content"].as_str().unwrap().to_string();
+        assert_eq!(tribe_move_to(st.clone(), bare).unwrap(), pk(5).to_string());
+        let forged: serde_json::Value = serde_json::from_str(&notice(&sk(6))).unwrap();
+        assert!(tribe_move_to(st.clone(), forged["content"].as_str().unwrap().into()).is_err());
+        assert!(tribe_move_to(st, "{}".into()).is_err());
+        let (_, no_key) = account_in_a_tribe(&pk(2), &pk(3), &pk(7));
+        let no_key = {
+            let mut m = to_map(Some(&no_key)).unwrap();
+            m.remove(TRIBE_MOVE_PUBKEY);
+            rmp_utils::serialize_simple_state_map(&m).unwrap()
+        };
+        assert!(tribe_move_to(no_key, whole["content"].as_str().unwrap().into()).is_err());
     }
 
     #[test]

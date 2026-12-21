@@ -16,6 +16,7 @@ pub use auto::*;
 
 pub use health::*;
 pub use lsp::*;
+pub use tribe_moved::tribe_move_to;
 pub use pbkdf2::*;
 
 use sphinx_crypter::chacha::{decrypt as chacha_decrypt, encrypt as chacha_encrypt};
