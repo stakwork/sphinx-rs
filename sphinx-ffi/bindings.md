@@ -102,6 +102,10 @@ RunReturn `create_tribe(string seed, string unique_time, bytes state, string tri
 
 RunReturn `join_tribe(string seed, string unique_time, bytes state, string tribe_pubkey, string tribe_route_hint, string alias, u64 amt_msat, boolean is_private)`
 
+RunReturn `move_tribe(string seed, string unique_time, bytes state, string notice_json, string alias)`
+
+A tribe's move to a new key, from a whole `TribeMoved` notice such as `GET /tribes/<old key>` answers with. A notice that comes as Chunk fragments (type 39) is taken by `handle` and the msgs fetches themselves, and never reaches `msgs`. Each move taken is in `RunReturn.tribe_moved` (`sequence<TribeMove>`, each `{ from, to }`): the app files the chat under `to`, after storing that call's `msgs`.
+
 RunReturn `list_tribe_members(string seed, string unique_time, bytes state, string tribe_server_pubkey, string tribe_pubkey)`
 
 RunReturn `show_senders(string seed, string unique_time, bytes state, string tribe_server_pubkey, string tribe_pubkey, string member_pubkey, boolean on)`
@@ -115,6 +119,10 @@ RunReturn `process_invite(string seed, string unique_time, bytes state, string i
 string `code_from_invite(string invite_qr)`
 
 string `get_default_tribe_server(bytes state)`
+
+sequence<string> `lsp_pubkeys(bytes state)`
+
+The LSP's node key now, then each key it used before it moved. An invoice whose payee is one of them was made by the account's own LSP. `my_contact_info` names the key the account puts in its route hints, which can be an older one until the LSP's cutoff.
 
 RunReturn `read(string seed, string unique_time, bytes state, string pubkey, u64 msg_idx)`
 
