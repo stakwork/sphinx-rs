@@ -755,10 +755,11 @@ public struct RunReturn {
     public var deletedMsgs: String?
     public var newChildIdx: UInt64?
     public var ping: String?
+    public var tribeMoved: [TribeMove]
 
     /// Default memberwise initializers are never public by default, so we
     /// declare one manually.
-    public init(msgs: [Msg], msgsTotal: UInt64?, msgsCounts: String?, subscriptionTopics: [String], settleTopic: String?, settlePayload: Data?, asyncpayTopic: String?, asyncpayPayload: Data?, registerTopic: String?, registerPayload: Data?, topics: [String], payloads: [Data], stateMp: Data?, stateToDelete: [String], newBalance: UInt64?, myContactInfo: String?, sentStatus: String?, settledStatus: String?, registerResponse: String?, asyncpayTag: String?, error: String?, newTribe: String?, tribeMembers: String?, newInvite: String?, inviterContactInfo: String?, inviterAlias: String?, initialTribe: String?, lspHost: String?, invoice: String?, route: String?, node: String?, lastRead: String?, muteLevels: String?, payments: String?, paymentsTotal: UInt64?, tags: String?, deletedMsgs: String?, newChildIdx: UInt64?, ping: String?) {
+    public init(msgs: [Msg], msgsTotal: UInt64?, msgsCounts: String?, subscriptionTopics: [String], settleTopic: String?, settlePayload: Data?, asyncpayTopic: String?, asyncpayPayload: Data?, registerTopic: String?, registerPayload: Data?, topics: [String], payloads: [Data], stateMp: Data?, stateToDelete: [String], newBalance: UInt64?, myContactInfo: String?, sentStatus: String?, settledStatus: String?, registerResponse: String?, asyncpayTag: String?, error: String?, newTribe: String?, tribeMembers: String?, newInvite: String?, inviterContactInfo: String?, inviterAlias: String?, initialTribe: String?, lspHost: String?, invoice: String?, route: String?, node: String?, lastRead: String?, muteLevels: String?, payments: String?, paymentsTotal: UInt64?, tags: String?, deletedMsgs: String?, newChildIdx: UInt64?, ping: String?, tribeMoved: [TribeMove]) {
         self.msgs = msgs
         self.msgsTotal = msgsTotal
         self.msgsCounts = msgsCounts
@@ -798,6 +799,7 @@ public struct RunReturn {
         self.deletedMsgs = deletedMsgs
         self.newChildIdx = newChildIdx
         self.ping = ping
+        self.tribeMoved = tribeMoved
     }
 }
 
@@ -920,6 +922,9 @@ extension RunReturn: Equatable, Hashable {
         if lhs.ping != rhs.ping {
             return false
         }
+        if lhs.tribeMoved != rhs.tribeMoved {
+            return false
+        }
         return true
     }
 
@@ -963,6 +968,7 @@ extension RunReturn: Equatable, Hashable {
         hasher.combine(deletedMsgs)
         hasher.combine(newChildIdx)
         hasher.combine(ping)
+        hasher.combine(tribeMoved)
     }
 }
 
@@ -1007,7 +1013,8 @@ public struct FfiConverterTypeRunReturn: FfiConverterRustBuffer {
             tags: FfiConverterOptionString.read(from: &buf),
             deletedMsgs: FfiConverterOptionString.read(from: &buf),
             newChildIdx: FfiConverterOptionUInt64.read(from: &buf),
-            ping: FfiConverterOptionString.read(from: &buf)
+            ping: FfiConverterOptionString.read(from: &buf),
+            tribeMoved: FfiConverterSequenceTypeTribeMove.read(from: &buf)
         )
     }
 
@@ -1051,6 +1058,7 @@ public struct FfiConverterTypeRunReturn: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.deletedMsgs, into: &buf)
         FfiConverterOptionUInt64.write(value.newChildIdx, into: &buf)
         FfiConverterOptionString.write(value.ping, into: &buf)
+        FfiConverterSequenceTypeTribeMove.write(value.tribeMoved, into: &buf)
     }
 }
 
@@ -1127,6 +1135,57 @@ public func FfiConverterTypeServerStatus_lift(_ buf: RustBuffer) throws -> Serve
 
 public func FfiConverterTypeServerStatus_lower(_ value: ServerStatus) -> RustBuffer {
     return FfiConverterTypeServerStatus.lower(value)
+}
+
+public struct TribeMove {
+    public var from: String
+    public var to: String
+
+    /// Default memberwise initializers are never public by default, so we
+    /// declare one manually.
+    public init(from: String, to: String) {
+        self.from = from
+        self.to = to
+    }
+}
+
+extension TribeMove: Equatable, Hashable {
+    public static func == (lhs: TribeMove, rhs: TribeMove) -> Bool {
+        if lhs.from != rhs.from {
+            return false
+        }
+        if lhs.to != rhs.to {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(from)
+        hasher.combine(to)
+    }
+}
+
+public struct FfiConverterTypeTribeMove: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TribeMove {
+        return try TribeMove(
+            from: FfiConverterString.read(from: &buf),
+            to: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TribeMove, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.from, into: &buf)
+        FfiConverterString.write(value.to, into: &buf)
+    }
+}
+
+public func FfiConverterTypeTribeMove_lift(_ buf: RustBuffer) throws -> TribeMove {
+    return try FfiConverterTypeTribeMove.lift(buf)
+}
+
+public func FfiConverterTypeTribeMove_lower(_ value: TribeMove) -> RustBuffer {
+    return FfiConverterTypeTribeMove.lower(value)
 }
 
 /// Note that we don't yet support `indirect` for enums.
@@ -1700,6 +1759,28 @@ private struct FfiConverterSequenceTypeMsg: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             try seq.append(FfiConverterTypeMsg.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+private struct FfiConverterSequenceTypeTribeMove: FfiConverterRustBuffer {
+    typealias SwiftType = [TribeMove]
+
+    static func write(_ value: [TribeMove], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTribeMove.write(item, into: &buf)
+        }
+    }
+
+    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TribeMove] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TribeMove]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            try seq.append(FfiConverterTypeTribeMove.read(from: &buf))
         }
         return seq
     }
@@ -2476,6 +2557,31 @@ public func joinTribe(seed: String, uniqueTime: String, state: Data, tribePubkey
     )
 }
 
+public func moveTribe(seed: String, uniqueTime: String, state: Data, noticeJson: String, alias: String) throws -> RunReturn {
+    return try FfiConverterTypeRunReturn.lift(
+        rustCallWithError(FfiConverterTypeSphinxError.lift) {
+            uniffi_sphinxrs_fn_func_move_tribe(
+                FfiConverterString.lower(seed),
+                FfiConverterString.lower(uniqueTime),
+                FfiConverterData.lower(state),
+                FfiConverterString.lower(noticeJson),
+                FfiConverterString.lower(alias), $0
+            )
+        }
+    )
+}
+
+public func tribeMoveTo(state: Data, noticeJson: String) throws -> String {
+    return try FfiConverterString.lift(
+        rustCallWithError(FfiConverterTypeSphinxError.lift) {
+            uniffi_sphinxrs_fn_func_tribe_move_to(
+                FfiConverterData.lower(state),
+                FfiConverterString.lower(noticeJson), $0
+            )
+        }
+    )
+}
+
 public func listTribeMembers(seed: String, uniqueTime: String, state: Data, tribeServerPubkey: String, tribePubkey: String) throws -> RunReturn {
     return try FfiConverterTypeRunReturn.lift(
         rustCallWithError(FfiConverterTypeSphinxError.lift) {
@@ -2578,6 +2684,16 @@ public func getDefaultTribeServer(state: Data) throws -> String {
     return try FfiConverterString.lift(
         rustCallWithError(FfiConverterTypeSphinxError.lift) {
             uniffi_sphinxrs_fn_func_get_default_tribe_server(
+                FfiConverterData.lower(state), $0
+            )
+        }
+    )
+}
+
+public func lspPubkey(state: Data) throws -> String? {
+    return try FfiConverterOptionString.lift(
+        rustCallWithError(FfiConverterTypeSphinxError.lift) {
+            uniffi_sphinxrs_fn_func_lsp_pubkey(
                 FfiConverterData.lower(state), $0
             )
         }
@@ -3230,6 +3346,12 @@ private var initializationResult: InitializationResult {
     if uniffi_sphinxrs_checksum_func_join_tribe() != 6857 {
         return InitializationResult.apiChecksumMismatch
     }
+    if uniffi_sphinxrs_checksum_func_move_tribe() != 48603 {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if uniffi_sphinxrs_checksum_func_tribe_move_to() != 13201 {
+        return InitializationResult.apiChecksumMismatch
+    }
     if uniffi_sphinxrs_checksum_func_list_tribe_members() != 48922 {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3252,6 +3374,9 @@ private var initializationResult: InitializationResult {
         return InitializationResult.apiChecksumMismatch
     }
     if uniffi_sphinxrs_checksum_func_get_default_tribe_server() != 13603 {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if uniffi_sphinxrs_checksum_func_lsp_pubkey() != 31198 {
         return InitializationResult.apiChecksumMismatch
     }
     if uniffi_sphinxrs_checksum_func_read() != 47440 {

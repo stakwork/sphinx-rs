@@ -182,6 +182,10 @@ RustBuffer uniffi_sphinxrs_fn_func_create_tribe(RustBuffer seed, RustBuffer uniq
 );
 RustBuffer uniffi_sphinxrs_fn_func_join_tribe(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer tribe_pubkey, RustBuffer tribe_route_hint, RustBuffer alias, uint64_t amt_msat, int8_t is_private, RustCallStatus *_Nonnull out_status
 );
+RustBuffer uniffi_sphinxrs_fn_func_move_tribe(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer notice_json, RustBuffer alias, RustCallStatus *_Nonnull out_status
+);
+RustBuffer uniffi_sphinxrs_fn_func_tribe_move_to(RustBuffer state, RustBuffer notice_json, RustCallStatus *_Nonnull out_status
+);
 RustBuffer uniffi_sphinxrs_fn_func_list_tribe_members(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer tribe_server_pubkey, RustBuffer tribe_pubkey, RustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_sphinxrs_fn_func_make_invite(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer host, uint64_t amt_msat, RustBuffer my_alias, RustBuffer tribe_host, RustBuffer tribe_pubkey, RustBuffer inviter_pubkey, RustBuffer inviter_route_hint, RustCallStatus *_Nonnull out_status
@@ -197,6 +201,8 @@ RustBuffer uniffi_sphinxrs_fn_func_code_from_invite(RustBuffer invite_qr, RustCa
 RustBuffer uniffi_sphinxrs_fn_func_cancel_invite(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer invite_code, RustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_sphinxrs_fn_func_get_default_tribe_server(RustBuffer state, RustCallStatus *_Nonnull out_status
+);
+RustBuffer uniffi_sphinxrs_fn_func_lsp_pubkey(RustBuffer state, RustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_sphinxrs_fn_func_read(RustBuffer seed, RustBuffer unique_time, RustBuffer state, RustBuffer pubkey, uint64_t msg_idx, RustCallStatus *_Nonnull out_status
 );
@@ -452,6 +458,12 @@ uint16_t uniffi_sphinxrs_checksum_func_create_tribe(void
 uint16_t uniffi_sphinxrs_checksum_func_join_tribe(void
     
 );
+uint16_t uniffi_sphinxrs_checksum_func_move_tribe(void
+    
+);
+uint16_t uniffi_sphinxrs_checksum_func_tribe_move_to(void
+    
+);
 uint16_t uniffi_sphinxrs_checksum_func_list_tribe_members(void
     
 );
@@ -474,6 +486,9 @@ uint16_t uniffi_sphinxrs_checksum_func_cancel_invite(void
     
 );
 uint16_t uniffi_sphinxrs_checksum_func_get_default_tribe_server(void
+    
+);
+uint16_t uniffi_sphinxrs_checksum_func_lsp_pubkey(void
     
 );
 uint16_t uniffi_sphinxrs_checksum_func_read(void
