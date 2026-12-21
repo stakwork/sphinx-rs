@@ -1,4 +1,5 @@
 use crate::chunk;
+use crate::tribe_moved;
 use crate::{Result, SphinxError};
 use sphinx::bindings;
 use sphinx::serde_json;
@@ -66,6 +67,15 @@ pub struct RunReturn {
     pub deleted_msgs: Option<String>,
     pub new_child_idx: Option<u64>,
     pub ping: Option<String>,
+    /// Each tribe that moved to a new key in this call: the app re-files the
+    /// chat from `from` to `to` (`tribe_moved.rs`).
+    pub tribe_moved: Vec<TribeMove>,
+}
+
+#[derive(serde::Deserialize, Debug, Clone, PartialEq)]
+pub struct TribeMove {
+    pub from: String,
+    pub to: String,
 }
 
 pub fn set_network(net: String) -> Result<RunReturn> {
@@ -212,7 +222,9 @@ pub fn fetch_msgs(
         bindings::fetch_msgs(&seed, &unique_time, &full_state, last_msg_idx, limit)
             .map_err(|e| SphinxError::FetchMsgsFailed { r: e.to_string() })?
             .into();
-    chunk::handle_chunks(rr, &full_state, &seed)
+    let rr = chunk::handle_chunks(rr, &full_state, &seed)?;
+    // a batch has no alias for the ack
+    tribe_moved::take_tribe_moves(rr, &seed, &unique_time, &full_state, "")
 }
 
 pub fn ping_done(
@@ -255,6 +267,7 @@ pub fn handle(
     .map_err(|e| SphinxError::HandleFailed { r: e.to_string() })?
     .into();
     let rr = chunk::handle_chunks(rr, &full_state, &seed)?;
+    let rr = tribe_moved::take_tribe_moves(rr, &seed, &unique_time, &full_state, &my_alias)?;
 
     eprintln!(
         "[handle-trace] msgs_len={} rr.error={:?}",
@@ -685,6 +698,24 @@ pub fn join_tribe(
     .into())
 }
 
+/// Takes a tribe's move to a new key from a whole `TribeMoved` notice
+/// (`notice_json`), such as `GET /tribes/<old key>` answers with. A notice
+/// that comes as Chunk fragments is taken by `handle` and the fetches
+/// themselves. The answer's `tribe_moved` names the old and new key.
+pub fn move_tribe(
+    seed: String,
+    unique_time: String,
+    full_state: Vec<u8>,
+    notice_json: String,
+    alias: String,
+) -> Result<RunReturn> {
+    Ok(
+        bindings::move_tribe(&seed, &unique_time, &full_state, &notice_json, &alias)
+            .map_err(|e| SphinxError::HandleFailed { r: e.to_string() })?
+            .into(),
+    )
+}
+
 pub fn list_tribe_members(
     seed: String,
     unique_time: String,
@@ -944,7 +975,9 @@ pub fn fetch_msgs_batch(
     )
     .map_err(|e| SphinxError::FetchMsgsFailed { r: e.to_string() })?
     .into();
-    chunk::handle_chunks(rr, &full_state, &seed)
+    let rr = chunk::handle_chunks(rr, &full_state, &seed)?;
+    // a batch has no alias for the ack
+    tribe_moved::take_tribe_moves(rr, &seed, &unique_time, &full_state, "")
 }
 
 pub fn fetch_msgs_batch_per_contact(
@@ -967,7 +1000,9 @@ pub fn fetch_msgs_batch_per_contact(
     )
     .map_err(|e| SphinxError::FetchMsgsFailed { r: e.to_string() })?
     .into();
-    chunk::handle_chunks(rr, &full_state, &seed)
+    let rr = chunk::handle_chunks(rr, &full_state, &seed)?;
+    // a batch has no alias for the ack
+    tribe_moved::take_tribe_moves(rr, &seed, &unique_time, &full_state, "")
 }
 
 pub fn fetch_msgs_batch_okkey(
@@ -988,7 +1023,9 @@ pub fn fetch_msgs_batch_okkey(
     )
     .map_err(|e| SphinxError::FetchMsgsFailed { r: e.to_string() })?
     .into();
-    chunk::handle_chunks(rr, &full_state, &seed)
+    let rr = chunk::handle_chunks(rr, &full_state, &seed)?;
+    // a batch has no alias for the ack
+    tribe_moved::take_tribe_moves(rr, &seed, &unique_time, &full_state, "")
 }
 
 pub fn fetch_first_msgs_per_key(
@@ -1169,6 +1206,7 @@ impl From<bindings::RunReturn> for RunReturn {
             deleted_msgs: rr.deleted_msgs,
             new_child_idx: rr.new_child_idx,
             ping: rr.ping,
+            tribe_moved: tribe_moved::parse_tribe_moved(rr.tribe_moved),
         }
     }
 }

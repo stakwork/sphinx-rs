@@ -2,9 +2,11 @@ mod auto;
 mod chunk;
 mod control;
 mod health;
+mod lsp;
 mod pbkdf2;
 mod onion;
 mod parse;
+mod tribe_moved;
 
 pub use control::*;
 
@@ -13,6 +15,7 @@ pub use onion::*;
 pub use auto::*;
 
 pub use health::*;
+pub use lsp::*;
 pub use pbkdf2::*;
 
 use sphinx_crypter::chacha::{decrypt as chacha_decrypt, encrypt as chacha_encrypt};

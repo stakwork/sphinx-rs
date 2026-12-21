@@ -119,6 +119,12 @@ dictionary RunReturn {
     string? deleted_msgs;
     u64? new_child_idx;
     string? ping;
+    sequence<TribeMove> tribe_moved;
+};
+
+dictionary TribeMove {
+    string from;
+    string to;
 };
 
 namespace sphinxrs {
@@ -240,6 +246,8 @@ namespace sphinxrs {
   [Throws=SphinxError]
   RunReturn join_tribe(string seed, string unique_time, bytes state, string tribe_pubkey, string tribe_route_hint, string alias, u64 amt_msat, boolean is_private);
   [Throws=SphinxError]
+  RunReturn move_tribe(string seed, string unique_time, bytes state, string notice_json, string alias);
+  [Throws=SphinxError]
   RunReturn list_tribe_members(string seed, string unique_time, bytes state, string tribe_server_pubkey, string tribe_pubkey);
   [Throws=SphinxError]
   RunReturn make_invite(string seed, string unique_time, bytes state, string host, u64 amt_msat, string my_alias, string? tribe_host, string? tribe_pubkey, string? inviter_pubkey, string? inviter_route_hint);
@@ -255,6 +263,8 @@ namespace sphinxrs {
   RunReturn cancel_invite(string seed, string unique_time, bytes state, string invite_code);
   [Throws=SphinxError]
   string get_default_tribe_server(bytes state);
+  [Throws=SphinxError]
+  sequence<string> lsp_pubkeys(bytes state);
   [Throws=SphinxError]
   RunReturn read(string seed, string unique_time, bytes state, string pubkey, u64 msg_idx);
   [Throws=SphinxError]
