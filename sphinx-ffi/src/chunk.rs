@@ -138,7 +138,7 @@ pub fn compute_available_content_bytes(my_alias: &str, my_img: &str) -> Option<u
         .filter(|&v| v > 0)
 }
 
-const CHUNK_TYPE: u8 = 34;
+pub(crate) const CHUNK_TYPE: u8 = 34;
 /// 5-minute buffer window for in-progress chunk reassembly.
 ///
 /// NOTE: widening this timeout does NOT add a proactive garbage-collection sweep.
@@ -237,7 +237,7 @@ fn make_chunk_id(unique_time: &str) -> String {
 /// contract — routing more callers through the existing reassembly path does not change
 /// the blast radius. A versioned/CAS merge is a larger cross-cutting change recorded
 /// here as a known limitation and candidate follow-up, not folded into this fix.
-fn merge_state(
+pub(crate) fn merge_state(
     full_state: &[u8],
     delta_mp: &[u8],
 ) -> Result<Vec<u8>> {
@@ -501,6 +501,7 @@ pub fn split_and_send(
         deleted_msgs: None,
         new_child_idx: None,
         ping: None,
+        tribe_moved: Vec::new(),
     });
 
     // Replace topics/payloads with all collected across all chunk sends.
@@ -952,6 +953,7 @@ mod tests {
             deleted_msgs: None,
             new_child_idx: None,
             ping: None,
+            tribe_moved: Vec::new(),
         }
     }
 

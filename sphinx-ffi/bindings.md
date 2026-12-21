@@ -102,6 +102,14 @@ RunReturn `create_tribe(string seed, string unique_time, bytes state, string tri
 
 RunReturn `join_tribe(string seed, string unique_time, bytes state, string tribe_pubkey, string tribe_route_hint, string alias, u64 amt_msat, boolean is_private)`
 
+RunReturn `move_tribe(string seed, string unique_time, bytes state, string notice_json, string alias)`
+
+A tribe's move to a new key, from a whole `TribeMoved` notice such as `GET /tribes/<old key>` answers with. A notice that comes as Chunk fragments (type 39) is taken by `handle` and the msgs fetches themselves, and never reaches `msgs`; what the old key sent after it in the same batch is dropped. Each move taken is in `RunReturn.tribe_moved` (`sequence<TribeMove>`, each `{ from, to }`): the app files the chat under `to`, after storing that call's `msgs`.
+
+string `tribe_move_to(bytes state, string notice_json)`
+
+The key a whole notice moves its tribe to, once the old tribe key and the account's saved tribe-move key both signed it, as `move_tribe` checks. For a tribe the account is not in, such as one an old link names; it takes nothing.
+
 RunReturn `list_tribe_members(string seed, string unique_time, bytes state, string tribe_server_pubkey, string tribe_pubkey)`
 
 RunReturn `show_senders(string seed, string unique_time, bytes state, string tribe_server_pubkey, string tribe_pubkey, string member_pubkey, boolean on)`
@@ -115,6 +123,10 @@ RunReturn `process_invite(string seed, string unique_time, bytes state, string i
 string `code_from_invite(string invite_qr)`
 
 string `get_default_tribe_server(bytes state)`
+
+string? `lsp_pubkey(bytes state)`
+
+The LSP's node key now, as the core saved it. An invoice whose payee is this key was made by the account's own LSP; never one naming a key it used before, which the LSP takes as no longer its own and may be stolen. `my_contact_info` names the key the account puts in its route hints, which can be an older one until the LSP's cutoff.
 
 RunReturn `read(string seed, string unique_time, bytes state, string pubkey, u64 msg_idx)`
 
