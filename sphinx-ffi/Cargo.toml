@@ -18,7 +18,7 @@ sphinx-crypter = { path = "../crypter" }
 rmp-utils = { version = "0.1.0", path = "../rmp-utils" }
 sphinx-derive = { path = "../derive" }
 sphinx-glyph = { path = "../glyph", default-features = false, features = ["std"] }
-sphinx = { git = "https://github.com/stakwork/sphinx", rev = "dbb1a09919d9e957c0604527a6c5f639f7e91863", features = [
+sphinx = { git = "https://github.com/stakwork/sphinx", rev = "c04ff18a6ac5a60ca036058e41ecd93aa5e1d88e", features = [
     "msg",
     "bindings",
     "macaroon",
