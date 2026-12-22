@@ -106,6 +106,8 @@ RunReturn `move_tribe(string seed, string unique_time, bytes state, string notic
 
 A tribe's move to a new key, from a whole `TribeMoved` notice such as `GET /tribes/<old key>` answers with. A notice that comes as Chunk fragments (type 39) is taken by `handle` and the msgs fetches themselves, and never reaches `msgs`; what the old key sent after it in the same batch is dropped. Each move taken is in `RunReturn.tribe_moved` (`sequence<TribeMove>`, each `{ from, to }`): the app files the chat under `to`, after storing that call's `msgs`.
 
+A notice the account already took moves nothing: `tribe_moved` is empty and there is no error, and its ack goes to the tribe again (at most once every 10 minutes per tribe), in case the first was lost. Once a tribe has moved, what its old key sends reaches neither `msgs` nor `error`, from `handle` or the msgs fetches; it may send that ack again too, so publish the call's topics as usual. `join_tribe` refuses a key that moved, naming the new one.
+
 string `tribe_move_to(bytes state, string notice_json)`
 
 The key a whole notice moves its tribe to, once the old tribe key and the account's saved tribe-move key both signed it, as `move_tribe` checks. For a tribe the account is not in, such as one an old link names; it takes nothing.
